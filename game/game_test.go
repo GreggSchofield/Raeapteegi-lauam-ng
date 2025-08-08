@@ -15,14 +15,20 @@ func (m *MockRoller) Roll() int {
 }
 
 // withTestDiceRoller is a helper function to create a new game with a mock dice roller.
-func withTestDiceRoller(rollValue int) *Game {
-	game := NewGame(1)
+func withTestDiceRoller(t *testing.T, rollValue int) *Game {
+	game, err := NewGame(2)
+	if err != nil {
+		t.Fatalf("Failed to create a new game: %v", err)
+	}
 	game.diceRoller = &MockRoller{RollValue: rollValue}
 	return game
 }
 
 func TestNewGame(t *testing.T) {
-	game := NewGame(2)
+	game, err := NewGame(2)
+	if err != nil {
+		t.Fatalf("Failed to create a new game: %v", err)
+	}
 
 	if len(game.Players) != 2 {
 		t.Errorf("Expected 2 players, but got %d", len(game.Players))
@@ -41,8 +47,30 @@ func TestNewGame(t *testing.T) {
 	}
 }
 
+func TestNewGame_Validation(t *testing.T) {
+	testCases := []struct {
+		name        string
+		numPlayers  int
+		wantErr     bool
+	}{
+		{"too few players", 1, true},
+		{"minimum players", 2, false},
+		{"maximum players", 5, false},
+		{"too many players", 6, true},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := NewGame(tc.numPlayers)
+			if (err != nil) != tc.wantErr {
+				t.Errorf("NewGame() error = %v, wantErr %v", err, tc.wantErr)
+			}
+		})
+	}
+}
+
 func TestRollDice(t *testing.T) {
-	game := withTestDiceRoller(4)
+	game := withTestDiceRoller(t, 4)
 
 	roll := game.RollDice()
 
@@ -53,7 +81,7 @@ func TestRollDice(t *testing.T) {
 
 func TestMovePlayer(t *testing.T) {
 	t.Run("a simple move", func(t *testing.T) {
-		game := NewGame(1)
+		game, _ := NewGame(2)
 		game.MovePlayer(5)
 
 		if game.Players[0].Position != 5 {
@@ -62,7 +90,7 @@ func TestMovePlayer(t *testing.T) {
 	})
 
 	t.Run("a move that overshoots the final space", func(t *testing.T) {
-		game := NewGame(1)
+		game, _ := NewGame(2)
 		game.Players[0].Position = 120
 		game.MovePlayer(5)
 
@@ -72,7 +100,7 @@ func TestMovePlayer(t *testing.T) {
 	})
 
 	t.Run("a move that results in a game win", func(t *testing.T) {
-		game := NewGame(1)
+		game, _ := NewGame(2)
 		game.Players[0].Position = 120
 		game.MovePlayer(2)
 
@@ -87,7 +115,7 @@ func TestMovePlayer(t *testing.T) {
 }
 
 func TestNextTurn(t *testing.T) {
-	game := NewGame(2)
+	game, _ := NewGame(2)
 
 	if game.CurrentTurn != 0 {
 		t.Errorf("Expected current turn to be 0, but got %d", game.CurrentTurn)

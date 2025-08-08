@@ -1,6 +1,7 @@
 package game
 
 import (
+	"fmt"
 	"math/rand"
 	"time"
 )
@@ -41,7 +42,11 @@ type Game struct {
 }
 
 // NewGame creates a new game with the given number of players.
-func NewGame(numPlayers int) *Game {
+func NewGame(numPlayers int) (*Game, error) {
+	if numPlayers < 2 || numPlayers > 5 {
+		return nil, fmt.Errorf("invalid number of players: must be between 2 and 5, got %d", numPlayers)
+	}
+
 	players := make([]Player, numPlayers)
 	for i := 0; i < numPlayers; i++ {
 		players[i] = Player{Name: string(rune('A' + i))}
@@ -52,7 +57,7 @@ func NewGame(numPlayers int) *Game {
 		CurrentTurn: 0,
 		TotalSpaces: TotalSpaces,
 		diceRoller:  &StandardRoller{},
-	}
+	}, nil
 }
 
 // RollDice uses the game's DiceRoller to roll the die.
