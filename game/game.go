@@ -37,6 +37,7 @@ type Game struct {
 	CurrentTurn int
 	TotalSpaces int
 	diceRoller  DiceRoller
+	Winner      *Player
 }
 
 // NewGame creates a new game with the given number of players.
@@ -57,4 +58,22 @@ func NewGame(numPlayers int) *Game {
 // RollDice uses the game's DiceRoller to roll the die.
 func (g *Game) RollDice() int {
 	return g.diceRoller.Roll()
+}
+
+// MovePlayer moves the current player by the given number of spaces.
+func (g *Game) MovePlayer(spaces int) {
+	player := &g.Players[g.CurrentTurn]
+	player.Position += spaces
+
+	if player.Position > g.TotalSpaces {
+		overshoot := player.Position - g.TotalSpaces
+		player.Position = g.TotalSpaces - overshoot
+	} else if player.Position == g.TotalSpaces {
+		g.Winner = player
+	}
+}
+
+// NextTurn advances the game to the next player.
+func (g *Game) NextTurn() {
+	g.CurrentTurn = (g.CurrentTurn + 1) % len(g.Players)
 }

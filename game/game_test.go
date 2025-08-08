@@ -16,7 +16,7 @@ func (m *MockRoller) Roll() int {
 
 // withTestDiceRoller is a helper function to create a new game with a mock dice roller.
 func withTestDiceRoller(rollValue int) *Game {
-	game := NewGame(2)
+	game := NewGame(1)
 	game.diceRoller = &MockRoller{RollValue: rollValue}
 	return game
 }
@@ -48,5 +48,60 @@ func TestRollDice(t *testing.T) {
 
 	if roll != 4 {
 		t.Errorf("Expected roll to be 4, but got %d", roll)
+	}
+}
+
+func TestMovePlayer(t *testing.T) {
+	t.Run("a simple move", func(t *testing.T) {
+		game := NewGame(1)
+		game.MovePlayer(5)
+
+		if game.Players[0].Position != 5 {
+			t.Errorf("Expected player position to be 5, but got %d", game.Players[0].Position)
+		}
+	})
+
+	t.Run("a move that overshoots the final space", func(t *testing.T) {
+		game := NewGame(1)
+		game.Players[0].Position = 120
+		game.MovePlayer(5)
+
+		if game.Players[0].Position != 119 {
+			t.Errorf("Expected player position to be 119, but got %d", game.Players[0].Position)
+		}
+	})
+
+	t.Run("a move that results in a game win", func(t *testing.T) {
+		game := NewGame(1)
+		game.Players[0].Position = 120
+		game.MovePlayer(2)
+
+		if game.Winner == nil {
+			t.Fatal("Expected a winner, but got nil")
+		}
+
+		if game.Winner.Name != "A" {
+			t.Errorf("Expected winner to be 'A', but got %s", game.Winner.Name)
+		}
+	})
+}
+
+func TestNextTurn(t *testing.T) {
+	game := NewGame(2)
+
+	if game.CurrentTurn != 0 {
+		t.Errorf("Expected current turn to be 0, but got %d", game.CurrentTurn)
+	}
+
+	game.NextTurn()
+
+	if game.CurrentTurn != 1 {
+		t.Errorf("Expected current turn to be 1, but got %d", game.CurrentTurn)
+	}
+
+	game.NextTurn()
+
+	if game.CurrentTurn != 0 {
+		t.Errorf("Expected current turn to be 0, but got %d", game.CurrentTurn)
 	}
 }
